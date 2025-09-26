@@ -5,6 +5,8 @@ from app.models.weather import WeatherData, WeatherAlert
 from app.utils.weather import get_weather_data, get_weather_forecast
 from sqlalchemy import desc, func
 from datetime import datetime, timedelta
+from flask import Blueprint, jsonify
+from app.models.weather import check_weather_alerts_for_user
 
 weather_bp = Blueprint('weather', __name__)
 

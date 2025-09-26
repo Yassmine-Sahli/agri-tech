@@ -3,6 +3,9 @@ import os
 from datetime import datetime, timedelta
 from app import db
 from app.models.weather import WeatherData, WeatherAlert
+from app.models.user import User
+from app.models.user_preferences import UserPreferences
+
 
 def get_weather_data(location):
     """Get current weather data from API and save to database"""
@@ -234,3 +237,39 @@ def check_weather_alerts(location):
             db.session.add(alert)
     
     db.session.commit()
+    
+def check_weather_alerts_for_user(user):
+    prefs = user.preferences
+    if not prefs or not prefs.is_active:
+        return []
+
+    weather_data = WeatherData.query.filter_by(location=prefs.location).order_by(WeatherData.recorded_at.desc()).first()
+    alerts = []
+
+    if weather_data:
+        if weather_data.temperature < prefs.frost_threshold:
+            alerts.append(("Frost risk warning", "Temperature dropped below frost threshold"))
+        if weather_data.temperature > prefs.heat_threshold:
+            alerts.append(("Heatwave warning", "Temperature exceeds heat threshold"))
+        if weather_data.wind_speed > prefs.wind_threshold:
+            alerts.append(("Strong wind warning", "Wind speed exceeds threshold"))
+        if weather_data.precipitation > prefs.precipitation_threshold:
+            alerts.append(("Heavy rain warning", "Precipitation exceeds threshold"))
+
+    # Enregistrer dans WeatherAlert
+    for title, message in alerts:
+        new_alert = WeatherAlert(
+            title=title,
+            message=message,
+            alert_type="warning",
+            severity="high",
+            location=prefs.location,
+            latitude=weather_data.latitude,
+            longitude=weather_data.longitude,
+            start_time=datetime.utcnow(),
+            end_time=datetime.utcnow() + timedelta(hours=6)
+        )
+        db.session.add(new_alert)
+    db.session.commit()
+
+    return alerts

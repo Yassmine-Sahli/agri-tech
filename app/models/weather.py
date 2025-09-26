@@ -1,5 +1,6 @@
 from datetime import datetime
 from app import db
+from app.models.user import User, UserPreferences
 
 class WeatherData(db.Model):
     __tablename__ = 'weather_data'
@@ -95,3 +96,25 @@ class WeatherAlert(db.Model):
     
     def __repr__(self):
         return f'<WeatherAlert {self.title} - {self.severity}>'
+
+
+from app.models.user import User
+
+def check_weather_alerts_for_user(user):
+    prefs = user.preferences
+    if not prefs:
+        return []  # si l’utilisateur n’a pas encore de préférences, on retourne une liste vide
+
+    weather_data = WeatherData.query.filter_by(location=prefs.location).order_by(WeatherData.recorded_at.desc()).first()
+
+    alerts = []
+    if weather_data:
+        if weather_data.temperature < prefs.frost_threshold:
+            alerts.append("Frost risk warning")
+        if weather_data.temperature > prefs.heat_threshold:
+            alerts.append("Heatwave warning")
+        if weather_data.wind_speed > prefs.wind_threshold:
+            alerts.append("Strong wind warning")
+        if weather_data.precipitation > prefs.precipitation_threshold:
+            alerts.append("Heavy rain warning")
+    return alerts

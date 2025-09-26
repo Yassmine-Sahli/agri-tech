@@ -35,7 +35,7 @@ class User(UserMixin, db.Model):
     mentoring_sessions_as_mentee = db.relationship('MentoringSession', foreign_keys='MentoringSession.mentee_id', backref='mentee', lazy='dynamic')
     mentoring_requests = db.relationship('MentoringRequest', backref='mentee', lazy='dynamic')
     chat_sessions = db.relationship('ChatSession', backref='user', lazy='dynamic')
-    
+
     def set_password(self, password):
         """Hash and set password"""
         self.password_hash = generate_password_hash(password)
@@ -66,3 +66,22 @@ class User(UserMixin, db.Model):
     
     def __repr__(self):
         return f'<User {self.username}>'
+
+class UserPreferences(db.Model):
+    __tablename__ = 'user_preferences'
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+
+    # Préférences météo
+    location = db.Column(db.String(100), default="Tunis")
+    frost_threshold = db.Column(db.Float, default=0.0)
+    heat_threshold = db.Column(db.Float, default=35.0)
+    wind_threshold = db.Column(db.Float, default=50.0)
+    precipitation_threshold = db.Column(db.Float, default=20.0)
+
+    # Relation vers User
+    user = db.relationship("User", back_populates="preferences")
+
+    def __repr__(self):
+        return f"<UserPreferences user_id={self.user_id} location={self.location}>"
